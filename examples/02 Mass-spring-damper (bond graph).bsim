@@ -1,0 +1,220 @@
+{
+ "format": "bondsim-model/1",
+ "description": "Mass-spring-damper as a bond graph: Se -> 1-junction with I (mass), C (spring), R (damper).",
+ "settings": {
+  "t_end": 5
+ },
+ "globals": [],
+ "plots": [
+  {
+   "title": "Mass",
+   "x": "time",
+   "ys": [
+    "x.output",
+    "v.flow"
+   ]
+  }
+ ],
+ "animation": {},
+ "main": {
+  "components": [
+   {
+    "id": "d64c34f7a1",
+    "type": "MSe",
+    "name": "F",
+    "pos": [
+     100,
+     200
+    ],
+    "params": {},
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "4c05d55b08",
+    "type": "Step",
+    "name": "step",
+    "pos": [
+     100,
+     80
+    ],
+    "params": {
+     "amplitude": "10",
+     "start_time": "0.5",
+     "initial": "0"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "6464960bb7",
+    "type": "One",
+    "name": "J1",
+    "pos": [
+     240,
+     200
+    ],
+    "params": {},
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "a03030834d",
+    "type": "I",
+    "name": "m",
+    "pos": [
+     240,
+     80
+    ],
+    "params": {
+     "i": "2",
+     "p_initial": "0"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "7dab7e1aba",
+    "type": "C",
+    "name": "k",
+    "pos": [
+     360,
+     200
+    ],
+    "params": {
+     "c": "0.02",
+     "q_initial": "0"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "e7c646f91b",
+    "type": "R",
+    "name": "b",
+    "pos": [
+     240,
+     320
+    ],
+    "params": {
+     "r": "3"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "31749638f6",
+    "type": "Df",
+    "name": "v",
+    "pos": [
+     360,
+     320
+    ],
+    "params": {},
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "f6a0d63fbf",
+    "type": "Integrator",
+    "name": "x",
+    "pos": [
+     480,
+     320
+    ],
+    "params": {
+     "initial": "0"
+    },
+    "rotation": 0,
+    "flip": false
+   }
+  ],
+  "connections": [
+   {
+    "id": "c46145fd42",
+    "src": [
+     "4c05d55b08",
+     "output"
+    ],
+    "dst": [
+     "d64c34f7a1",
+     "effort"
+    ],
+    "points": []
+   },
+   {
+    "id": "24287f2e67",
+    "src": [
+     "d64c34f7a1",
+     "p"
+    ],
+    "dst": [
+     "6464960bb7",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "91338da44e",
+    "src": [
+     "6464960bb7",
+     "p"
+    ],
+    "dst": [
+     "a03030834d",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "9d9e481f17",
+    "src": [
+     "6464960bb7",
+     "p"
+    ],
+    "dst": [
+     "7dab7e1aba",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "d899d5ffb8",
+    "src": [
+     "6464960bb7",
+     "p"
+    ],
+    "dst": [
+     "e7c646f91b",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "471017ce08",
+    "src": [
+     "6464960bb7",
+     "p"
+    ],
+    "dst": [
+     "31749638f6",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "0010b09f8f",
+    "src": [
+     "31749638f6",
+     "flow"
+    ],
+    "dst": [
+     "f6a0d63fbf",
+     "input"
+    ],
+    "points": []
+   }
+  ],
+  "annotations": []
+ }
+}

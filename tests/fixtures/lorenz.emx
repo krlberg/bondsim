@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document>
+ <Model version="5.1" build="5.1.7.14274">
+  <Sidops><![CDATA[model 128 184
+ type Mainmodel
+ end;
+ implementation bg
+  submodels
+   Lorenz 200 200
+    type Lorenz
+     ports
+      signal out x_out;
+    end;
+    implementation eq
+parameters
+	real a = 10;
+	real b = 28;
+	real c = 2.6666666666666665;
+variables
+	real x, y, z;
+equations
+	// 20-sim manual, Listing 3.6 (Lorenz attractor)
+	ddt (z, 15) = x*y - c*z;
+	ddt (x, -2) = a*(y-x);
+	ddt (y, -2) = (b-z)*x - y;
+	x_out = x;
+implementation_end;
+  end;
+  connections
+  end;
+ implementation_end;
+]]></Sidops>
+ </Model>
+ <Experiments>
+  <Experiment>
+   <Run>
+    <StartTime>0.0</StartTime>
+    <FinishTime>1.0</FinishTime>
+   </Run>
+  </Experiment>
+ </Experiments>
+</Document>

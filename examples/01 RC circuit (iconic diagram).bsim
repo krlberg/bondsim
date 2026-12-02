@@ -1,0 +1,165 @@
+{
+ "format": "bondsim-model/1",
+ "description": "RC circuit built from iconic (ideal physical model) components.",
+ "settings": {
+  "t_end": 0.5
+ },
+ "globals": [],
+ "plots": [
+  {
+   "title": "Capacitor voltage",
+   "x": "time",
+   "ys": [
+    "Vc.u",
+    "C.i"
+   ]
+  }
+ ],
+ "animation": {},
+ "main": {
+  "components": [
+   {
+    "id": "4eece6607f",
+    "type": "VoltageSource",
+    "name": "V",
+    "pos": [
+     100,
+     200
+    ],
+    "params": {
+     "V": "5"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "78ecd363ab",
+    "type": "Resistor",
+    "name": "R",
+    "pos": [
+     220,
+     120
+    ],
+    "params": {
+     "R": "1000"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "88490ac5db",
+    "type": "Capacitor",
+    "name": "C",
+    "pos": [
+     340,
+     200
+    ],
+    "params": {
+     "C": "0.0001",
+     "u_initial": "0"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "867928f1c7",
+    "type": "Ground",
+    "name": "G",
+    "pos": [
+     220,
+     300
+    ],
+    "params": {},
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "8d27ad8cc2",
+    "type": "VoltageSensor",
+    "name": "Vc",
+    "pos": [
+     460,
+     200
+    ],
+    "params": {},
+    "rotation": 0,
+    "flip": false
+   }
+  ],
+  "connections": [
+   {
+    "id": "0859a47858",
+    "src": [
+     "4eece6607f",
+     "p"
+    ],
+    "dst": [
+     "78ecd363ab",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "758dc1d2a6",
+    "src": [
+     "78ecd363ab",
+     "n"
+    ],
+    "dst": [
+     "88490ac5db",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "008823508f",
+    "src": [
+     "88490ac5db",
+     "n"
+    ],
+    "dst": [
+     "867928f1c7",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "95d2d71ae5",
+    "src": [
+     "4eece6607f",
+     "n"
+    ],
+    "dst": [
+     "867928f1c7",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "63aca36968",
+    "src": [
+     "88490ac5db",
+     "p"
+    ],
+    "dst": [
+     "8d27ad8cc2",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "86373ccb60",
+    "src": [
+     "8d27ad8cc2",
+     "n"
+    ],
+    "dst": [
+     "867928f1c7",
+     "p"
+    ],
+    "points": []
+   }
+  ],
+  "annotations": []
+ }
+}

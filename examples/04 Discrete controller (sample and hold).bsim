@@ -1,0 +1,188 @@
+{
+ "format": "bondsim-model/1",
+ "description": "Discrete controller between a sampler (A/D) and a hold (D/A). Change the discrete sample time in Run Properties to see the effect of slower sampling.",
+ "settings": {
+  "t_end": 5,
+  "method": "rk4",
+  "step": 0.001,
+  "discrete_ts": 0.05
+ },
+ "globals": [],
+ "plots": [
+  {
+   "title": "Sampled control loop",
+   "x": "time",
+   "ys": [
+    "plant.output",
+    "DA.output"
+   ]
+  }
+ ],
+ "animation": {},
+ "main": {
+  "components": [
+   {
+    "id": "3fa4670f03",
+    "type": "Step",
+    "name": "ref",
+    "pos": [
+     80,
+     200
+    ],
+    "params": {
+     "amplitude": "1",
+     "start_time": "0",
+     "initial": "0"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "439bd914dc",
+    "type": "Sum",
+    "name": "e",
+    "pos": [
+     200,
+     200
+    ],
+    "params": {
+     "signs": "+-"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "46ec26bd2a",
+    "type": "Sample",
+    "name": "AD",
+    "pos": [
+     320,
+     200
+    ],
+    "params": {
+     "sample_time": "global"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "fec5713b47",
+    "type": "DiscreteTransferFunction",
+    "name": "ctrl",
+    "pos": [
+     440,
+     200
+    ],
+    "params": {
+     "numerator": "[4 -3.6]",
+     "denominator": "[1 -0.6]",
+     "sample_time": "global"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "8920e1ea2b",
+    "type": "Hold",
+    "name": "DA",
+    "pos": [
+     560,
+     200
+    ],
+    "params": {},
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "9efedbcce7",
+    "type": "TransferFunction",
+    "name": "plant",
+    "pos": [
+     680,
+     200
+    ],
+    "params": {
+     "numerator": "[1]",
+     "denominator": "[1 1 0]"
+    },
+    "rotation": 0,
+    "flip": false
+   }
+  ],
+  "connections": [
+   {
+    "id": "de9083718b",
+    "src": [
+     "3fa4670f03",
+     "output"
+    ],
+    "dst": [
+     "439bd914dc",
+     "input1"
+    ],
+    "points": []
+   },
+   {
+    "id": "cf2eba5fbd",
+    "src": [
+     "439bd914dc",
+     "output"
+    ],
+    "dst": [
+     "46ec26bd2a",
+     "input"
+    ],
+    "points": []
+   },
+   {
+    "id": "fc9b3fadb1",
+    "src": [
+     "46ec26bd2a",
+     "output"
+    ],
+    "dst": [
+     "fec5713b47",
+     "input"
+    ],
+    "points": []
+   },
+   {
+    "id": "b2d2d1a2de",
+    "src": [
+     "fec5713b47",
+     "output"
+    ],
+    "dst": [
+     "8920e1ea2b",
+     "input"
+    ],
+    "points": []
+   },
+   {
+    "id": "077c174800",
+    "src": [
+     "8920e1ea2b",
+     "output"
+    ],
+    "dst": [
+     "9efedbcce7",
+     "input"
+    ],
+    "points": []
+   },
+   {
+    "id": "83f3233784",
+    "src": [
+     "9efedbcce7",
+     "output"
+    ],
+    "dst": [
+     "439bd914dc",
+     "input2"
+    ],
+    "points": []
+   }
+  ],
+  "annotations": []
+ }
+}

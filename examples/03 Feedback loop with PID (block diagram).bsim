@@ -1,0 +1,171 @@
+{
+ "format": "bondsim-model/1",
+ "description": "Unity feedback loop with a PID controller and an actuator limiter.",
+ "settings": {
+  "t_end": 5
+ },
+ "globals": [],
+ "plots": [
+  {
+   "title": "Response",
+   "x": "time",
+   "ys": [
+    "ref.output",
+    "plant.output"
+   ]
+  },
+  {
+   "title": "Control effort",
+   "x": "time",
+   "ys": [
+    "lim.output",
+    "pid.output"
+   ]
+  }
+ ],
+ "animation": {},
+ "main": {
+  "components": [
+   {
+    "id": "9c1d5f80ee",
+    "type": "Step",
+    "name": "ref",
+    "pos": [
+     80,
+     200
+    ],
+    "params": {
+     "amplitude": "1",
+     "start_time": "0",
+     "initial": "0"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "67a4ff9e38",
+    "type": "Sum",
+    "name": "e",
+    "pos": [
+     200,
+     200
+    ],
+    "params": {
+     "signs": "+-"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "ed2f9fb82a",
+    "type": "PID",
+    "name": "pid",
+    "pos": [
+     320,
+     200
+    ],
+    "params": {
+     "Kp": "20",
+     "Ki": "5",
+     "Kd": "2",
+     "tau_d": "0.01"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "cfed939092",
+    "type": "Limiter",
+    "name": "lim",
+    "pos": [
+     440,
+     200
+    ],
+    "params": {
+     "minimum": "-12",
+     "maximum": "12"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "45c6e750cb",
+    "type": "TransferFunction",
+    "name": "plant",
+    "pos": [
+     560,
+     200
+    ],
+    "params": {
+     "numerator": "[1]",
+     "denominator": "[0.5 1 0]"
+    },
+    "rotation": 0,
+    "flip": false
+   }
+  ],
+  "connections": [
+   {
+    "id": "8685a9fbed",
+    "src": [
+     "9c1d5f80ee",
+     "output"
+    ],
+    "dst": [
+     "67a4ff9e38",
+     "input1"
+    ],
+    "points": []
+   },
+   {
+    "id": "8697c3a317",
+    "src": [
+     "67a4ff9e38",
+     "output"
+    ],
+    "dst": [
+     "ed2f9fb82a",
+     "error"
+    ],
+    "points": []
+   },
+   {
+    "id": "1ba0b10788",
+    "src": [
+     "ed2f9fb82a",
+     "output"
+    ],
+    "dst": [
+     "cfed939092",
+     "input"
+    ],
+    "points": []
+   },
+   {
+    "id": "527caeda6e",
+    "src": [
+     "cfed939092",
+     "output"
+    ],
+    "dst": [
+     "45c6e750cb",
+     "input"
+    ],
+    "points": []
+   },
+   {
+    "id": "f077c87db1",
+    "src": [
+     "45c6e750cb",
+     "output"
+    ],
+    "dst": [
+     "67a4ff9e38",
+     "input2"
+    ],
+    "points": []
+   }
+  ],
+  "annotations": []
+ }
+}

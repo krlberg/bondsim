@@ -1,0 +1,206 @@
+{
+ "format": "bondsim-model/1",
+ "description": "Nonlinear pendulum: gravity torque from a modulated effort source, angle from a Dq sensor. Uses global parameters m, l, g.",
+ "settings": {
+  "t_end": 10,
+  "rtol": 1e-08
+ },
+ "globals": [
+  {
+   "name": "m",
+   "value": "0.2",
+   "unit": "kg",
+   "desc": "pendulum mass"
+  },
+  {
+   "name": "l",
+   "value": "0.5",
+   "unit": "m",
+   "desc": "length"
+  },
+  {
+   "name": "g",
+   "value": "9.81",
+   "unit": "m/s2",
+   "desc": "gravity"
+  }
+ ],
+ "plots": [
+  {
+   "title": "Angle",
+   "x": "time",
+   "ys": [
+    "th.q"
+   ]
+  },
+  {
+   "title": "Phase plane",
+   "x": "th.q",
+   "ys": [
+    "f:J"
+   ]
+  }
+ ],
+ "animation": {},
+ "main": {
+  "components": [
+   {
+    "id": "9805410243",
+    "type": "I",
+    "name": "J",
+    "pos": [
+     240,
+     80
+    ],
+    "params": {
+     "i": "m*l^2",
+     "p_initial": "0"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "010243c173",
+    "type": "One",
+    "name": "one",
+    "pos": [
+     240,
+     200
+    ],
+    "params": {},
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "aa453cbf7a",
+    "type": "R",
+    "name": "b",
+    "pos": [
+     120,
+     200
+    ],
+    "params": {
+     "r": "0.01"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "0181ba34e0",
+    "type": "MSe",
+    "name": "grav",
+    "pos": [
+     360,
+     200
+    ],
+    "params": {},
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "f3518da0d6",
+    "type": "Dq",
+    "name": "th",
+    "pos": [
+     240,
+     320
+    ],
+    "params": {
+     "q_initial": "2.5"
+    },
+    "rotation": 0,
+    "flip": false
+   },
+   {
+    "id": "61431cc25c",
+    "type": "Expression",
+    "name": "torque",
+    "pos": [
+     480,
+     320
+    ],
+    "params": {
+     "inputs": "1",
+     "expression": "-m*g*l*sin(input1)"
+    },
+    "rotation": 0,
+    "flip": false
+   }
+  ],
+  "connections": [
+   {
+    "id": "bbc4456458",
+    "src": [
+     "010243c173",
+     "p"
+    ],
+    "dst": [
+     "9805410243",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "fad989c3d7",
+    "src": [
+     "010243c173",
+     "p"
+    ],
+    "dst": [
+     "aa453cbf7a",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "1cca90c8e7",
+    "src": [
+     "0181ba34e0",
+     "p"
+    ],
+    "dst": [
+     "010243c173",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "c5af2e947c",
+    "src": [
+     "010243c173",
+     "p"
+    ],
+    "dst": [
+     "f3518da0d6",
+     "p"
+    ],
+    "points": []
+   },
+   {
+    "id": "f5886f187a",
+    "src": [
+     "f3518da0d6",
+     "q"
+    ],
+    "dst": [
+     "61431cc25c",
+     "input1"
+    ],
+    "points": []
+   },
+   {
+    "id": "9f9666890f",
+    "src": [
+     "61431cc25c",
+     "output"
+    ],
+    "dst": [
+     "0181ba34e0",
+     "effort"
+    ],
+    "points": []
+   }
+  ],
+  "annotations": []
+ }
+}
