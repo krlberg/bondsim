@@ -50,6 +50,8 @@ def main(argv=None) -> int:
     app.installEventFilter(opener)
     win.show()
     win.raise_()
+    from .updatewin import check_at_start
+    QTimer.singleShot(4000, lambda: check_at_start(win))
     return app.exec()
 
 

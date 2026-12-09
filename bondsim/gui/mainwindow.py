@@ -229,6 +229,8 @@ class MainWindow(QMainWindow):
         self.a_code = A("Export C/C++ &Code…", self.code_export)
 
         self.a_guide = A("&Quick Guide", self.quick_guide, K.HelpContents)
+        self.a_update = A("Check for &Updates…", self.check_updates)
+        self.a_update.setMenuRole(QAction.ApplicationSpecificRole)
         self.a_about = A("&About Bondsim", self.about)
         self.a_about.setMenuRole(QAction.AboutRole)
 
@@ -276,7 +278,7 @@ class MainWindow(QMainWindow):
         t.addActions([self.a_anim, self.a_code])
 
         h = mb.addMenu("&Help")
-        h.addActions([self.a_guide, self.a_about])
+        h.addActions([self.a_guide, self.a_update, self.a_about])
 
     def _make_toolbar(self):
         tb = QToolBar("Main")
@@ -500,7 +502,7 @@ class MainWindow(QMainWindow):
             m.addAction(title, lambda p=p: self.open_file(str(p)))
 
     def closeEvent(self, event):
-        if self.maybe_save():
+        if getattr(self, "force_close", False) or self.maybe_save():
             for w in list(self._windows) + ([self._sim] if self._sim is not None else []):
                 try:
                     w.close()
@@ -643,6 +645,10 @@ class MainWindow(QMainWindow):
         dlg = QuickGuideDialog(self)
         dlg.show()
         self._windows.append(dlg)
+
+    def check_updates(self):
+        from .updatewin import UpdateDialog
+        UpdateDialog(self).show()
 
     def about(self):
         QMessageBox.about(self, "About Bondsim",

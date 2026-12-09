@@ -45,7 +45,7 @@ class Worker(QThread):
                 self.failed.emit("cancelled")
                 return
             msg = str(err) or name
-            if name not in ("CompileError", "ValueError", "ModelError", "SymbolicError"):
+            if name not in ("CompileError", "ValueError", "ModelError", "SymbolicError", "UpdateError"):
                 msg = f"{msg}\n\n{traceback.format_exc(limit=6)}"
             self.failed.emit(msg)
             return

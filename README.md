@@ -25,6 +25,10 @@ Python, so nothing else needs to be installed.
 1. `tar xzf Bondsim-*-Linux-x86_64.tar.gz` and run `Bondsim/Bondsim`.
 2. Optional: `Bondsim/install-desktop-entry.sh` adds it to your application menu.
 
+**Updates**: Bondsim checks GitHub for a new release once a day (turn this off in
+*Help › Check for Updates…*). *Update and Restart* downloads the file for your system, checks
+its SHA-256 against the one GitHub publishes, replaces the installed app and restarts it.
+
 To check an installation, start the program with `--selftest` (on macOS:
 `/Applications/Bondsim.app/Contents/MacOS/Bondsim --selftest`).
 
