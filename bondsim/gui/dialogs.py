@@ -9,6 +9,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHB
                                QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QTableWidget,
                                QTableWidgetItem, QTextBrowser, QVBoxLayout)
 
+from .keys import keys
+
 
 def mono_font():
     f = QFontDatabase.systemFont(QFontDatabase.FixedFont)
@@ -380,7 +382,7 @@ class QuickGuideDialog(QDialog):
         lay = QVBoxLayout(self)
         tb = QTextBrowser()
         tb.setOpenExternalLinks(True)
-        tb.setHtml(QUICK_GUIDE)
+        tb.setHtml(keys(QUICK_GUIDE))
         lay.addWidget(tb, 1)
         bb = QDialogButtonBox(QDialogButtonBox.Close)
         bb.rejected.connect(self.reject)

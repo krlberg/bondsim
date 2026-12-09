@@ -55,7 +55,7 @@ def main(argv=None) -> int:
 
 def _light_theme(app):
     """Diagrams, icons and plots are drawn for a light background, so use a light
-    theme even when macOS is in dark mode."""
+    theme even when the system is in dark mode."""
     from PySide6.QtCore import Qt
     from PySide6.QtGui import QColor, QPalette
     try:

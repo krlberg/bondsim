@@ -318,6 +318,10 @@ extern const char *const {name}_param_names[];
 #include <string.h>
 #include "{name}.h"
 
+#ifndef M_PI    /* not part of strict C99 (gcc -std=c99 on Linux leaves it out) */
+#define M_PI 3.14159265358979323846
+#endif
+
 #define NX {n}
 #define NDL {m_dl}
 #define NSRC {nsrc}

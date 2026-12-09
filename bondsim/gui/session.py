@@ -176,7 +176,13 @@ class Session(QObject):
         if comp is None:
             raise KeyError(key)
         self.begin_edit()
-        comp.params[name] = text
+        code = comp.params.get("code")
+        new_code = mdl.set_code_parameter(code, name, text) if isinstance(code, str) and name != "code" else None
+        if new_code is not None:
+            comp.params["code"] = new_code       # keep the equations the single source of the value
+            comp.params.pop(name, None)
+        else:
+            comp.params[name] = text
         self.mark_changed()
 
     def deepcopy_project(self) -> mdl.Project:

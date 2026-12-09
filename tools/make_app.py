@@ -18,7 +18,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.expanduser("~/Applications/Bondsim.app")
 
 
-def make_icon(dest_icns: str):
+def icon_image():
+    """The 1024x1024 app icon as a QImage (any platform)."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtCore import QPointF, QRectF, Qt
     from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter, QPainterPath, QPen
@@ -57,6 +58,13 @@ def make_icon(dest_icns: str):
     p.setPen(QColor("#9fd3e0"))
     p.drawText(QRectF(64, 760, 896, 140), Qt.AlignCenter, "Bondsim")
     p.end()
+    return img
+
+
+def make_icon(dest_icns: str):
+    """macOS .icns (needs iconutil)."""
+    from PySide6.QtCore import Qt
+    img = icon_image()
     iconset = dest_icns.replace(".icns", ".iconset")
     os.makedirs(iconset, exist_ok=True)
     for s in (16, 32, 64, 128, 256, 512):

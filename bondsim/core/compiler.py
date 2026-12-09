@@ -289,6 +289,9 @@ class GenContext:
 
     def local_param(self, name, text, scope):
         key = self._key(name)
+        # a value set in a parameter table (stored on the component) overrides the code's value
+        if name in self.inst.comp.params and name not in {pd.name for pd in self.inst.ctype.params}:
+            text = str(self.inst.comp.params[name])
         keys = dict(self.inst.scope_keys)
         keys.update({n: f"{self.path}.{n}" for n in self._local})
         self.C.params.add(key, text, keys, owner=self.path, name=name, editable=True)

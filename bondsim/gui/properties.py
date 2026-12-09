@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame
                                QSpinBox, QTableWidget, QTableWidgetItem, QToolButton,
                                QVBoxLayout, QWidget)
 
+from .keys import keys
 from ..core import library as lib
 from ..core import model as mdl
 from . import icons
@@ -181,12 +182,12 @@ class PropertiesPanel(QScrollArea):
         btn = QPushButton("Apply description")
         btn.clicked.connect(lambda: self._set_description(ed.toPlainText()))
         self.lay.addWidget(btn)
-        self.lay.addWidget(_small(
+        self.lay.addWidget(_small(keys(
             "Select a component to edit its name and parameters.\n\n"
             "• Drag parts from the library (or double-click them).\n"
             "• Drag from a port to another port to connect; a bond points in the drag direction.\n"
             "• Double-click a submodel to open it, Cmd+↑ to go up.\n"
-            "• Cmd+R starts the simulator."))
+            "• Cmd+R starts the simulator.")))
 
     def _set_description(self, text):
         if text == self.session.project.description:
@@ -307,7 +308,7 @@ class PropertiesPanel(QScrollArea):
             row += 1
             bar = QHBoxLayout()
             ap = QPushButton("Apply")
-            ap.setToolTip("Apply the equations (Cmd+Return)")
+            ap.setToolTip(keys("Apply the equations (Cmd+Return)"))
             ap.clicked.connect(lambda _=False, w=w: self._set_param(cid, pd.name, w.toPlainText()))
             rv = QPushButton("Revert")
             rv.clicked.connect(lambda _=False, w=w: w.setPlainText(

@@ -604,3 +604,32 @@ def find_path(project: Project, path: str):
         if p == path:
             return c, dg
     return None, None
+
+
+_CODE_SECTIONS = ("parameters", "constants", "variables", "initialequations", "initialvalues", "states",
+                  "equations", "code", "interface", "implementation")
+_NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+
+
+def set_code_parameter(code: str, name: str, value: str) -> str | None:
+    """Rewrite ``name = <value>`` in the parameters section of equation code (SIDOPS or the
+    equation block). Only plain numbers are written into code; returns None when the
+    declaration is not found or the value is not a number."""
+    if not _NUMBER.fullmatch(value.strip()):
+        return None
+    lines = code.split("\n")
+    sec = None
+    decl = re.compile(r"^(\s*(?:real\s+|integer\s+)?(?:(?:global|hidden)\s+)*" + re.escape(name)
+                      + r"\s*=\s*)([^;{\n/]*?)(\s*(?:\{[^}]*\})?\s*;?\s*(?://.*|#.*)?)$")
+    for i, ln in enumerate(lines):
+        word = ln.strip().rstrip(":").lower()
+        if word in _CODE_SECTIONS:
+            sec = word
+            continue
+        if sec != "parameters":
+            continue
+        m = decl.match(ln)
+        if m and m.group(2).strip():
+            lines[i] = m.group(1) + value.strip() + m.group(3)
+            return "\n".join(lines)
+    return None

@@ -4,9 +4,10 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
                                QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
                                QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSplitter,
@@ -135,8 +136,7 @@ class CodeExportDialog(QDialog):
             self.log.setPlainText(f"Error: {err}")
             return False
         self.tabs.clear()
-        mono = QFont("Menlo")
-        mono.setStyleHint(QFont.Monospace)
+        mono = QFontDatabase.systemFont(QFontDatabase.FixedFont)
         for fn, text in self._result.files.items():
             ed = QPlainTextEdit(text)
             ed.setReadOnly(True)
@@ -172,17 +172,20 @@ class CodeExportDialog(QDialog):
         folder = self._choose_folder()
         if not folder:
             return
-        if shutil.which("make") is None:
-            QMessageBox.warning(self, "Build", "'make' was not found (install the Xcode command line tools).")
+        make = shutil.which("make") or shutil.which("mingw32-make")
+        cc = shutil.which("cc") or shutil.which("gcc") or shutil.which("clang")
+        if make is None or cc is None:
+            QMessageBox.warning(self, "Build", "'make' and a C compiler were not found. Install the Xcode "
+                                "command line tools (macOS), build-essential (Linux) or MSYS2/MinGW (Windows).")
             return
         name = self._result.name
         t_end = float(self.session.settings().get("t_end", 1.0))
 
         def job(progress, cancelled):
-            b = subprocess.run(["make", "-s"], cwd=folder, capture_output=True, text=True)
+            b = subprocess.run([make, "-s", f"CC={cc}"], cwd=folder, capture_output=True, text=True)
             if b.returncode:
                 return f"Build failed:\n{b.stdout}{b.stderr}"
-            r = subprocess.run([os.path.join(folder, f"{name}_test"), str(t_end), "0.01"], cwd=folder,
+            r = subprocess.run([os.path.join(folder, f"{name}_test" + (".exe" if sys.platform == "win32" else "")), str(t_end), "0.01"], cwd=folder,
                                capture_output=True, text=True, timeout=120)
             with open(os.path.join(folder, "test_output.csv"), "w") as fh:
                 fh.write(r.stdout)

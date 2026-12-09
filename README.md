@@ -1,19 +1,32 @@
 # Bondsim
 
-Modelling and simulation of dynamic systems on macOS, with bond graphs, iconic
+Modelling and simulation of dynamic systems on macOS, Windows and Linux, with bond graphs, iconic
 diagrams and block diagrams. Bondsim is written in Python (PySide6, SymPy, SciPy,
 python-control) and can open 20-sim models.
 
-## Download (macOS, Apple silicon)
+## Download
 
-1. Download `Bondsim-<version>-macOS-arm64.zip` from the
-   [Releases page](https://github.com/krlberg/bondsim/releases/latest) and unzip it.
-2. Move **Bondsim.app** to your Applications folder.
-3. The first time, right-click the app and choose **Open**, then **Open** again. The app is not
+Get the file for your system from the
+[Releases page](https://github.com/krlberg/bondsim/releases/latest). Each one carries its own
+Python, so nothing else needs to be installed.
+
+**macOS (Apple silicon)**: `Bondsim-<version>-macOS-arm64.zip`
+1. Unzip it and move **Bondsim.app** to your Applications folder.
+2. The first time, right-click the app and choose **Open**, then **Open** again. The app is not
    notarized by Apple, so a normal double-click is blocked the first time. If macOS says the app
    "is damaged", run `xattr -dr com.apple.quarantine /Applications/Bondsim.app` once.
 
-To check an installation: `/Applications/Bondsim.app/Contents/MacOS/Bondsim --selftest`.
+**Windows (64-bit)**: `Bondsim-<version>-Windows-x64.zip`
+1. Unzip it (right-click › Extract All) and keep the **Bondsim** folder together.
+2. Start **Bondsim.exe**. The app is not signed, so Windows SmartScreen may warn the first time:
+   choose **More info › Run anyway**.
+
+**Linux (x86-64)**: `Bondsim-<version>-Linux-x86_64.tar.gz`
+1. `tar xzf Bondsim-*-Linux-x86_64.tar.gz` and run `Bondsim/Bondsim`.
+2. Optional: `Bondsim/install-desktop-entry.sh` adds it to your application menu.
+
+To check an installation, start the program with `--selftest` (on macOS:
+`/Applications/Bondsim.app/Contents/MacOS/Bondsim --selftest`).
 
 ## Features
 
@@ -86,12 +99,15 @@ To check an installation: `/Applications/Bondsim.app/Contents/MacOS/Bondsim --se
 ```bash
 git clone https://github.com/krlberg/bondsim.git && cd bondsim
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+# (Windows: py -m venv .venv, then .venv\Scripts\python instead of .venv/bin/python)
 .venv/bin/python -m bondsim            # start the editor
 QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest -q   # run the tests
 ```
 
 `tools/make_app.py` builds a small launcher app that runs your checkout, and
-`tools/build_release.py` builds the standalone app and release zip (needs `pip install pyinstaller`).
+`tools/build_release.py` builds the standalone app for the system it runs on (needs
+`pip install pyinstaller`). The GitHub Actions workflow builds all three platforms and
+attaches them to the release when a `v*` tag is pushed.
 
 ## Project layout
 

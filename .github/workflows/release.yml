@@ -1,0 +1,86 @@
+name: Build and release
+
+# Builds the standalone app for macOS, Windows and Linux.
+# - Run it by hand (Actions > Build and release > Run workflow) to get the builds as artifacts.
+# - Pushing a tag like v1.1.0 also attaches them to that GitHub release.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14          # Apple silicon
+          - os: windows-latest
+          - os: ubuntu-22.04      # older glibc, so the build runs on most distributions
+    runs-on: ${{ matrix.os }}
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Qt runtime libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xinerama0 libxcb-randr0 \
+            libxcb-render-util0 libxcb-image0 libfontconfig1 libdbus-1-3
+
+      - name: Install
+        run: python -m pip install -r requirements.txt pyinstaller pytest
+
+      - name: Tests
+        run: python -m pytest -q tests
+
+      - name: Build
+        run: python tools/build_release.py
+
+      - name: Check the built app
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            macOS)   exe="dist/Bondsim.app/Contents/MacOS/Bondsim" ;;
+            Windows) exe="dist/Bondsim/Bondsim.exe" ;;
+            *)       exe="dist/Bondsim/Bondsim" ;;
+          esac
+          python -c "import subprocess, sys; sys.exit(subprocess.run([sys.argv[1], '--selftest']).returncode)" "$exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bondsim-${{ runner.os }}
+          path: release/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -l release
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Bondsim ${TAG#v}" --generate-notes
+          gh release upload "$TAG" release/* -R "$GITHUB_REPOSITORY" --clobber

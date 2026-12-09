@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .keys import keys
 from ..core import datafile
 from ..core.compiler import CompileError
 from ..core.fitting import fit as fit_parameters
@@ -1455,7 +1456,7 @@ class SimulatorWindow(QMainWindow):
             self.addAction(a)
             return a
 
-        self.act_run = act("Run", self.run, "Run the simulation (Cmd+R / F5)", ["Ctrl+R", "F5"],
+        self.act_run = act("Run", self.run, keys("Run the simulation (Cmd+R / F5)"), ["Ctrl+R", "F5"],
                            QStyle.SP_MediaPlay)
         self.act_stop = act("Stop", self.stop, "Stop the running simulation, sweep or fit", "Esc",
                             QStyle.SP_MediaStop)

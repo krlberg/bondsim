@@ -12,12 +12,13 @@ from bondsim.core.compiler import compile_project
 from bondsim.core.simulator import simulate
 
 CC = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
-pytestmark = pytest.mark.skipif(CC is None, reason="no C compiler")
+MAKE = shutil.which("make") or shutil.which("mingw32-make")
+pytestmark = pytest.mark.skipif(CC is None or MAKE is None, reason="no C compiler or make")
 
 
 def run_c(res, tmp_path, *args):
     folder = write(res, str(tmp_path / res.name))
-    subprocess.run(["make", "-s"], cwd=folder, check=True, capture_output=True)
+    subprocess.run([MAKE, "-s", f"CC={CC}"], cwd=folder, check=True, capture_output=True)
     out = subprocess.run([os.path.join(folder, f"{res.name}_test"), *map(str, args)], cwd=folder,
                          check=True, capture_output=True, text=True).stdout
     data = np.loadtxt(out.splitlines()[1:], delimiter=",", ndmin=2)
