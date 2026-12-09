@@ -126,3 +126,8 @@ def test_update_dialog(tmp_path, monkeypatch):
     assert "up to date" in d2.title.text()
     d2.close()
     w.close()
+
+
+def test_install_explains_app_translocation():
+    with pytest.raises(up.UpdateError, match="Applications folder"):
+        up.install("x.zip", "/private/var/folders/x/T/AppTranslocation/ABC/d/Bondsim.app")

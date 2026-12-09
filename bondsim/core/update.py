@@ -234,6 +234,10 @@ def install(archive: str, target: str, pid: int | None = None, relaunch: bool = 
     """Unpack ``archive`` next to ``target`` and start the helper that replaces ``target``
     after process ``pid`` (default: this one) exits. The caller should quit right after."""
     parent = os.path.dirname(target)
+    if "/AppTranslocation/" in target:
+        raise UpdateError("macOS is running Bondsim from a temporary copy, which cannot be updated. "
+                          "Quit Bondsim, move Bondsim.app into your Applications folder, open it from "
+                          "there and update again.")
     if not os.access(parent, os.W_OK):
         raise UpdateError(f"no permission to write to {parent}; download the new version from "
                           f"{RELEASES_PAGE} and replace the app yourself")
