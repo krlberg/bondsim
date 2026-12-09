@@ -59,7 +59,8 @@ def test_install_target():
     if sys.platform == "darwin":
         assert up.install_target("/A/Bondsim.app/Contents/MacOS/Bondsim", frozen=True) == "/A/Bondsim.app"
     else:
-        assert up.install_target("/opt/Bondsim/Bondsim", frozen=True) == "/opt/Bondsim"
+        exe = os.path.join(os.path.abspath(os.sep), "opt", "Bondsim", "Bondsim")
+        assert up.install_target(exe, frozen=True) == os.path.dirname(os.path.realpath(exe))
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX helper script")

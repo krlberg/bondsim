@@ -429,7 +429,7 @@ static void sample_blocks({name}_t *m)
        2. in feedthrough order: read u[k] (with the outputs set so far), y[k] = C x + D u
        3. x[k+1] = A x[k] + B u[k] */
     int due[NB];
-    double uin[NDIN > 0 ? NDIN : 1];
+    double uin[NDIN > 0 ? NDIN : 1] = {{0}};
     const double tol = 1e-9 * (1.0 + fabs(m->t));
     for (int bi = 0; bi < NB; bi++) {{
         const dblock_t *b = &dblocks[bi];
