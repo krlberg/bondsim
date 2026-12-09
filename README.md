@@ -23,6 +23,7 @@ To check an installation: `/Applications/Bondsim.app/Contents/MacOS/Bondsim --se
   - Mechanical (rotation and translation): DC motor, inertia, mass, dampers, springs, torque, force and velocity sources, fixed points, gearbox, wheel.
 - **Bond graphs:** Se, Sf, MSe, MSf, R, C, I, TF, GY, MTF, MGY, 0- and 1-junctions, and De/Df/Dq sensors.
   - Causality is assigned automatically, including derivative causality: dependent storages are detected and handled.
+  - Causal strokes are drawn on every bond and update as you edit.
 - **Block diagrams:**
   - Sources: constant, step, ramp, sine, pulse, wave generator, noise, data from file.
   - Math and nonlinear: gain, sum, product, divide, expression, limiter, dead zone, abs, switch.
@@ -34,7 +35,9 @@ To check an installation: `/Applications/Bondsim.app/Contents/MacOS/Bondsim --se
   - Implode and explode, copy and paste.
   - Global and local parameters.
   - Undo and redo for every edit.
-- **Show Equations:** lists the derived state equations of the model.
+- **Show Equations:** the model's differential equations and (for linear models) its state-space
+  matrices, written in the parameter names and shown as rendered LaTeX. Copy LaTeX or a complete
+  document for Overleaf, optionally with a symbol legend.
 
 ### Simulation
 - **Solvers:** Euler, RK4, RK23, RK45, DOP853, BDF, Radau and LSODA.
@@ -50,6 +53,8 @@ To check an installation: `/Applications/Bondsim.app/Contents/MacOS/Bondsim --se
 ### Linear analysis and control design
 - **Linearization** around the initial state or any point of a simulation run.
   - Gives the transfer function and state-space form, with optional minimal realisation.
+  - **Symbolic transfer functions** in the parameter names, e.g. k / (L J s² + (R J + L b) s + R b + k²),
+    with LaTeX to copy into Overleaf (linear continuous models).
 - **Plots:** Bode with exact gain and phase margins, Nyquist, pole-zero and step response.
 - **Root locus:** with a gain probe.
 - **Discretization (s→z):** Forward/backward Euler, Tustin, ZOH, FOH and matched.

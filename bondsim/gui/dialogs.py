@@ -46,18 +46,79 @@ class TextDialog(QDialog):
         lay.addLayout(bar)
 
 
-class EquationsDialog(TextDialog):
+class EquationsDialog(QDialog):
+    """The model's equations: differential equations in LaTeX (preview + copyable
+    source), the state-space form for linear models, and the full text listing."""
+
     def __init__(self, cm, parent=None):
+        super().__init__(parent)
+        from PySide6.QtWidgets import QTabWidget
+        from .latexview import LatexView
+        self.setWindowTitle("Model Equations")
+        self.resize(900, 700)
+        lay = QVBoxLayout(self)
         n_in = len(getattr(cm, "source_names", []))
         header = (f"<b>{len(cm.state_names)}</b> states, <b>{n_in}</b> inputs, "
                   f"<b>{len(cm.param_keys)}</b> parameters.")
         if getattr(cm, "demoted", None):
             header += f" {len(cm.demoted)} dependent storage element(s) were eliminated."
+        lab = QLabel(header)
+        lab.setWordWrap(True)
+        lay.addWidget(lab)
+        self.tabs = QTabWidget()
+        lay.addWidget(self.tabs, 1)
+        self.latex = LatexView()
+        self.ss = LatexView()
+        self.tabs.addTab(self.latex, "Differential equations (LaTeX)")
+        self.tabs.addTab(self.ss, "State space (LaTeX)")
         try:
             text = cm.equations_text()
         except Exception as err:   # pragma: no cover - engine problem
             text = f"could not format the equations: {err}"
-        super().__init__("Model Equations", text, header, parent)
+        self.text = QPlainTextEdit(text)
+        self.text.setReadOnly(True)
+        self.text.setFont(mono_font())
+        self.text.setLineWrapMode(QPlainTextEdit.NoWrap)
+        self.tabs.addTab(self.text, "All equations (text)")
+        self._fill(cm)
+        bar = QHBoxLayout()
+        bar.addStretch(1)
+        close = QPushButton("Close")
+        close.setDefault(True)
+        close.clicked.connect(self.accept)
+        bar.addWidget(close)
+        lay.addLayout(bar)
+
+    def _fill(self, cm):
+        from ..core.latex import SymbolicError, SymbolicModel
+        try:
+            sm = SymbolicModel(cm)
+            lines = sm.equation_lines()
+            src = sm.equations_latex()
+            legend = sm.legend_latex()
+        except SymbolicError as err:
+            self.latex.set_message(f"These equations cannot be written symbolically: {err}. "
+                                   "See the text listing.")
+            self.ss.set_message("No state-space form.")
+            return
+        except Exception as err:  # noqa: BLE001
+            self.latex.set_message(f"Could not write the equations in LaTeX: {err}")
+            self.ss.set_message("No state-space form.")
+            return
+        if not lines:
+            self.latex.set_message("The model has no states (no differential equations).")
+        else:
+            self.latex.set_content(lines, src, legend)
+        try:
+            ss = sm.state_space_latex()
+            items = [("heading", "ẋ = A x + B u")]
+            items += [("matrix", n if len(n) > 1 else f"\\mathbf{{{n}}}" if n in "xuy" else n, rows)
+                      for n, rows in sm.matrix_entries()]
+            self.ss.set_content(items, ss, legend)
+        except SymbolicError as err:
+            self.ss.set_message(f"No symbolic state-space form: {err}.")
+        except Exception as err:  # noqa: BLE001
+            self.ss.set_message(f"No symbolic state-space form: {err}")
 
 
 class ParametersDialog(QDialog):
@@ -294,7 +355,7 @@ active one.</li>
 <h3>Checking and simulating</h3>
 <ul>
 <li><i>Model › Check Model</i> compiles the model and reports the number of states, or the error
-(click the message to jump to the part). <i>Show Equations…</i> shows the generated equations.</li>
+(click the message to jump to the part). <i>Show Equations…</i> shows the differential equations and state-space matrices in your parameter names, rendered as LaTeX, with <i>Copy LaTeX</i> for Overleaf.</li>
 <li><i>Model › Start Simulator</i> (Cmd+R) opens the simulator: choose the variables to plot, the
 end time and the integration method there, then run.</li>
 </ul>
@@ -302,7 +363,7 @@ end time and the integration method there, then run.</li>
 <h3>Analysis</h3>
 <ul>
 <li><i>Tools › Linearization…</i>: choose an input and an output, get the transfer function,
-poles/zeros, Bode plot and step response (like 20-sim's linearization tool).</li>
+poles/zeros, Bode plot and step response (like 20-sim's linearization tool). The <i>Symbolic TF (LaTeX)</i> tab gives the same transfer functions in parameter names.</li>
 <li><i>Tools › Control Design…</i>: PID tuning, pole placement / LQR on the linear model.</li>
 <li><i>Tools › s↔z Converter…</i> converts a transfer function between continuous and discrete
 time. A Transfer function block also has <i>Discretize (s→z)…</i> in its properties.</li>

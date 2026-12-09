@@ -423,6 +423,22 @@ class _Printer(PythonCodePrinter):
 _PRINTER = _Printer({"fully_qualified_modules": True, "standard": "python3"})
 
 
+
+def resolve_end(diagram, prefix, end):
+    """Flattened (path, port) of a connection end in ``diagram`` (``prefix`` = its path + '.')."""
+    comp = diagram.components.get(end[0])
+    if comp is None:
+        return None
+    if comp.is_submodel:
+        inner = comp.active_diagram()
+        pc = inner.by_name(end[1])
+        if pc is None or pc.type not in lib.INTERFACE_TYPES:
+            raise CompileError(f"submodel has no port '{end[1]}' in implementation '{comp.active}'",
+                               prefix + comp.name)
+        return (f"{prefix}{comp.name}.{pc.name}", "outer")
+    return (prefix + comp.name, end[1])
+
+
 class Compiler:
     def __init__(self, project: mdl.Project, overrides: dict | None = None, settings: dict | None = None):
         self.project = project
@@ -505,17 +521,17 @@ class Compiler:
             self.flat_conns.append((a, b))
 
     def _resolve_end(self, diagram, prefix, end):
-        comp = diagram.components.get(end[0])
-        if comp is None:
-            return None
-        if comp.is_submodel:
-            inner = comp.active_diagram()
-            pc = inner.by_name(end[1])
-            if pc is None or pc.type not in lib.INTERFACE_TYPES:
-                raise CompileError(f"submodel has no port '{end[1]}' in implementation '{comp.active}'",
-                                   prefix + comp.name)
-            return (f"{prefix}{comp.name}.{pc.name}", "outer")
-        return (prefix + comp.name, end[1])
+        return resolve_end(diagram, prefix, end)
+
+    def analyze(self):
+        """Structure only (no symbolic solution): flattened equations and their matching."""
+        self.flatten()
+        self.build_nets()
+        self.generate()
+        solver = Solver(self)
+        eqs, unknowns, _inc, match_e, _demoted = solver.structure()
+        return solver.strokes(eqs, unknowns, match_e)
+
 
     def build_nets(self):
         for a, b in self.flat_conns:
@@ -783,6 +799,32 @@ class Solver:
         self.c = c
 
     def run(self) -> "CompiledModel":
+        eqs, unknowns, inc, match_e, demoted = self.structure()
+        cm = self._solve(eqs, unknowns, inc, match_e, demoted)
+        cm.bond_strokes = self.strokes(eqs, unknowns, match_e)
+        return cm
+
+    def strokes(self, eqs, unknowns, match_e) -> dict:
+        """Causal stroke position of every bond: {(tail, head): 'head' | 'tail'}.
+
+        The stroke sits at the end of the bond whose element receives the effort,
+        i.e. opposite the element whose equation computes the bond's effort."""
+        owner = {}
+        for e, u in enumerate(match_e):
+            if u != -1:
+                owner[unknowns[u]] = eqs[e][1]
+        out = {}
+        for b in self.c.bonds:
+            p = owner.get(b.e)
+            if p == b.tail[0]:
+                out[(b.tail, b.head)] = "head"
+            elif p == b.head[0]:
+                out[(b.tail, b.head)] = "tail"
+        return out
+
+    def structure(self):
+        """Match every equation to the unknown it computes (choosing dependent storages
+        where needed). Returns (eqs, unknowns, incidence, match_e, demoted)."""
         c = self.c
         states = c.states
         unknowns = list(c.unknowns.keys())
@@ -839,7 +881,10 @@ class Solver:
                 uindex = {u: i for i, u in enumerate(unknowns)}
                 inc = incidence(eqs, uindex)
                 match_e, _ = _max_matching(inc, len(unknowns))
+        return eqs, unknowns, inc, match_e, demoted
 
+    def _solve(self, eqs, unknowns, inc, match_e, demoted) -> "CompiledModel":
+        c = self.c
         # block lower triangular ordering
         n = len(eqs)
         succ = [[] for _ in range(n)]
@@ -1357,3 +1402,27 @@ def _natural_key(s):
 def compile_project(project: mdl.Project, overrides: dict | None = None,
                     settings: dict | None = None) -> CompiledModel:
     return Compiler(project, overrides, settings).compile()
+
+
+def causal_strokes(project: mdl.Project, diagram: mdl.Diagram, prefix: str = "") -> dict:
+    """Causal stroke end of every bond in ``diagram`` (shown at path ``prefix``):
+    {connection id: 'src' | 'dst'}. Bonds whose causality cannot be determined (for
+    example because the model has errors) are left out."""
+    try:
+        strokes = Compiler(project).analyze()
+    except Exception:
+        return {}
+    out = {}
+    for cn in diagram.connections:
+        try:
+            a = resolve_end(diagram, prefix, cn.src)
+            b = resolve_end(diagram, prefix, cn.dst)
+        except Exception:
+            continue
+        if a is None or b is None:
+            continue
+        if (a, b) in strokes:
+            out[cn.id] = "dst" if strokes[(a, b)] == "head" else "src"
+        elif (b, a) in strokes:
+            out[cn.id] = "src" if strokes[(b, a)] == "head" else "dst"
+    return out

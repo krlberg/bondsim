@@ -565,6 +565,7 @@ class LinearizationDialog(QDialog):
         self._build_step_tab()
         self._build_nyquist_tab()
         self._build_matlab_tab()
+        self._build_symbolic_tab()
         self.tabs.currentChanged.connect(lambda *_: self._draw_current())
 
         btns = QHBoxLayout()
@@ -714,6 +715,67 @@ class LinearizationDialog(QDialog):
         self.matlab_out.setFont(mono_font())
         self.matlab_out.setPlaceholderText("Output of 'Run in MATLAB' appears here.")
         self.tabs.addTab(self.matlab_out, "MATLAB")
+
+    def _build_symbolic_tab(self):
+        from .latexview import LatexView
+        self.sym_view = LatexView()
+        self.sym_view.set_message("Linearize the model to see its transfer functions in parameter names.")
+        self._sym_key = None
+        self._sym_worker = None
+        self.tabs.addTab(self.sym_view, "Symbolic TF (LaTeX)")
+
+    def fill_symbolic(self):
+        """Transfer functions in parameter names (computed in the background)."""
+        lm = self.lm
+        if lm is None:
+            return
+        key = (id(lm), tuple(lm.inputs), tuple(lm.outputs))
+        if key == self._sym_key:
+            return
+        self._sym_key = key
+        if self.op_result.isChecked() and self.session.last_result is not None:
+            note = ("Symbolic transfer functions use the model equations directly (valid for linear "
+                    "models); the numeric tabs use the operating point from the simulation.")
+        else:
+            note = ""
+        self.sym_view.set_message("Computing the symbolic transfer functions…")
+        try:
+            cm = self.session.compile()
+        except Exception as err:  # noqa: BLE001
+            self.sym_view.set_message(f"The model does not compile: {err}")
+            return
+        ins, outs = list(lm.inputs), list(lm.outputs)
+
+        def work(_progress, _cancelled):
+            from ..core.latex import SymbolicModel
+            sm = SymbolicModel(cm)
+            res = []
+            for o in outs:
+                for i in ins:
+                    res.append(sm.transfer_function(i, o))
+            legend = sm.legend_latex([e for g in res for e in (g.num, g.den)])
+            return res, legend
+
+        def done(value, key=key):
+            if key != self._sym_key:
+                return
+            res, legend = value
+            items = []
+            src = []
+            if note:
+                items.append(("heading", note))
+            for g in res:
+                items.append(("heading", f"{g.output}  /  {g.input}"))
+                items.append(g.latex())
+                src.append(f"% {g.output} / {g.input}\n\\begin{{equation}}\n  {g.latex()}\n\\end{{equation}}")
+            self.sym_view.set_content(items, "\n\n".join(src), legend)
+
+        def failed(msg, key=key):
+            if key != self._sym_key:
+                return
+            self.sym_view.set_message(f"No symbolic transfer function: {msg}")
+
+        self._sym_worker = run_in_thread(self, work, done, failed)
 
     # ------------------------------------------------------------------ model names
     def _on_replaced(self):
@@ -1056,6 +1118,9 @@ class LinearizationDialog(QDialog):
     def _draw_current(self):
         """Plots are drawn lazily: only the visible tab, whenever it is shown."""
         if self.lm is None:
+            return
+        if self.tabs.currentWidget() is self.sym_view:
+            self.fill_symbolic()
             return
         {2: self.draw_bode, 3: self.draw_rlocus, 4: self.draw_step, 5: self.draw_nyquist}.get(
             self.tabs.currentIndex(), lambda: None)()

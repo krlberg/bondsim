@@ -18,7 +18,7 @@ import json
 import math
 import os
 
-from PySide6.QtCore import QEvent, QLineF, QMimeData, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QLineF, QMimeData, QPointF, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (QBrush, QColor, QFont, QImage, QPainter, QPainterPath, QPainterPathStroker, QPen,
                            QPolygonF)
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QGraphicsItem, QGraphicsLineItem,
@@ -302,6 +302,8 @@ class ConnectionItem(QGraphicsItem):
         self._path = QPainterPath()
         self._pts: list[QPointF] = []
         self._head = QPolygonF()
+        self.stroke: str | None = None     # causal stroke end of a bond: 'src' | 'dst'
+        self._stroke = QPolygonF()
         self._drag: int | None = None
         self._drag_started = False
         self._hover = False
@@ -394,6 +396,19 @@ class ConnectionItem(QGraphicsItem):
                 # half arrow on the left-hand side of the power direction
                 barb = QPointF(last.x() - ux * L + uy * W, last.y() - uy * L - ux * W)
                 self._head = QPolygonF([last, barb])
+        self._stroke = QPolygonF()
+        if self.kind == "bond" and self.stroke and not self.dangling and len(pts) >= 2:
+            if self.stroke == "dst":
+                end, nxt = pts[-1], pts[-2]
+            else:
+                end, nxt = pts[0], pts[1]
+            dx, dy = end.x() - nxt.x(), end.y() - nxt.y()
+            d = math.hypot(dx, dy)
+            if d > 1e-6:
+                W = 7.0
+                nx, ny = -dy / d * W, dx / d * W
+                self._stroke = QPolygonF([QPointF(end.x() + nx, end.y() + ny),
+                                          QPointF(end.x() - nx, end.y() - ny)])
         self._path = path
         self.update()
 
@@ -401,6 +416,8 @@ class ConnectionItem(QGraphicsItem):
         r = self._path.boundingRect().adjusted(-10, -10, 10, 10)
         if not self._head.isEmpty():
             r = r.united(self._head.boundingRect().adjusted(-4, -4, 4, 4))
+        if not self._stroke.isEmpty():
+            r = r.united(self._stroke.boundingRect().adjusted(-4, -4, 4, 4))
         return r
 
     def shape(self) -> QPainterPath:
@@ -447,6 +464,8 @@ class ConnectionItem(QGraphicsItem):
                 painter.drawPolygon(self._head)
             else:
                 painter.drawPolyline(self._head)
+        if not self._stroke.isEmpty():
+            painter.drawPolyline(self._stroke)
         if self.kind == "term" and not self.dangling:
             painter.setPen(Qt.NoPen)
             painter.setBrush(col)
@@ -1103,6 +1122,11 @@ class DiagramEditor(QWidget):
         self.scene.selectionChanged.connect(self._scene_selection)
         session.projectChanged.connect(self._on_changed)
         session.projectReplaced.connect(self._on_replaced)
+        # causal strokes are recomputed shortly after the model stops changing
+        self._causality_timer = QTimer(self)
+        self._causality_timer.setSingleShot(True)
+        self._causality_timer.setInterval(150)
+        self._causality_timer.timeout.connect(self.update_causality)
         session.selectPath.connect(self.locate_path)
         session.aboutToEdit.connect(self.push_undo)
         self.sync()
@@ -1176,6 +1200,22 @@ class DiagramEditor(QWidget):
             self.crumb.rebuild() if hasattr(self, "crumb") else None
             self.pathChanged.emit()
         self.scene.sync(dg, self._key())
+        if any(it.kind == "bond" for it in self.scene.conn_items.values()):
+            self._causality_timer.start()
+
+    def update_causality(self):
+        """Show the causal stroke of every bond in the current diagram."""
+        from ..core.compiler import causal_strokes
+        bonds = [it for it in self.scene.conn_items.values() if it.kind == "bond"]
+        if not bonds:
+            return
+        dg, _ok = self._resolve()
+        strokes = causal_strokes(self.project, dg, self.path_prefix())
+        for it in bonds:
+            new = strokes.get(it.cid)
+            if new != it.stroke:
+                it.stroke = new
+                it.update_path()
 
     def _on_changed(self):
         for it in self.scene.comp_items.values():
