@@ -10,11 +10,22 @@ Get the file for your system from the
 [Releases page](https://github.com/krlberg/bondsim/releases/latest). Each one carries its own
 Python, so nothing else needs to be installed.
 
-**macOS (Apple silicon)**: `Bondsim-<version>-macOS-arm64.zip`
-1. Unzip it and move **Bondsim.app** to your Applications folder.
-2. The first time, right-click the app and choose **Open**, then **Open** again. The app is not
-   notarized by Apple, so a normal double-click is blocked the first time. If macOS says the app
-   "is damaged", run `xattr -dr com.apple.quarantine /Applications/Bondsim.app` once.
+**macOS (Apple silicon)**: easiest is to install it from Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/krlberg/bondsim/main/tools/install-mac.sh | sh
+```
+
+This downloads the latest `Bondsim-<version>-macOS-arm64.zip`, checks its checksum, puts
+**Bondsim.app** in Applications and opens it. Run it again any time to update.
+
+The app is not notarized by Apple (that needs a paid developer account), so when you download
+the zip in a browser instead, macOS blocks it the first time ("Apple could not verify…"):
+1. Unzip it, move **Bondsim.app** to Applications and double-click it; click **Done**.
+2. Open **System Settings › Privacy & Security**, scroll down to *"Bondsim" was blocked…* and
+   click **Open Anyway**, then confirm. (Right-click › Open no longer works on macOS 15 and later.)
+
+Or remove the block in Terminal: `xattr -dr com.apple.quarantine /Applications/Bondsim.app`.
 
 **Windows (64-bit)**: `Bondsim-<version>-Windows-x64.zip`
 1. Unzip it (right-click › Extract All) and keep the **Bondsim** folder together.
