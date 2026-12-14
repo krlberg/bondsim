@@ -371,7 +371,9 @@ def test_insert_from_linearization_is_one_undo_step(mainwin):
 def test_export_20sim_menu_action(tmp_path, no_boxes):
     from bondsim.core.emx import import_emx
     from bondsim.gui.mainwindow import MainWindow
+    from PySide6.QtCore import QSettings
     w = MainWindow(Session(bg_motor()))
+    w.settings = QSettings(str(tmp_path / "own.ini"), QSettings.IniFormat)   # keep its geometry private
     assert w.a_export_emx.text() == "Export as 20-sim Model…"
     path = str(tmp_path / "motor")
     assert w.export_20sim(path)
