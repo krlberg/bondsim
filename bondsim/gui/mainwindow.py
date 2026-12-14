@@ -184,6 +184,8 @@ class MainWindow(QMainWindow):
         self.a_save_as = A("Save &As…", self.save_as, K.SaveAs)
         self.a_import = A("Import 20-sim Model…", self.import_dialog, None,
                           "Open a 20-sim .emx/.emz model as a new Bondsim model")
+        self.a_export_emx = A("Export as 20-sim Model…", self.export_20sim, None,
+                              "Save the model as a 20-sim .emx file")
         self.a_export_img = A("Export Diagram Image…", self.export_image, None,
                               "Save the current diagram as PNG, SVG or PDF")
         self.a_quit = A("&Quit", self.close, K.Quit)
@@ -243,6 +245,7 @@ class MainWindow(QMainWindow):
         self.example_menu = f.addMenu("Open E&xample")
         self.example_menu.aboutToShow.connect(self._fill_examples)
         f.addAction(self.a_import)
+        f.addAction(self.a_export_emx)
         f.addSeparator()
         f.addActions([self.a_save, self.a_save_as])
         f.addSeparator()
@@ -412,6 +415,34 @@ class MainWindow(QMainWindow):
         for w in getattr(rep, "warnings", []):
             self.session.message.emit("warning", str(w))
         QTimer.singleShot(0, self.editor.view.fit)
+        return True
+
+    def export_20sim(self, path: str | None = None) -> bool:
+        """Save the model as a 20-sim model (.emx)."""
+        if path is None:
+            base = os.path.splitext(self.session.path)[0] if self.session.path else str(Path.home() / "model")
+            path, _ = QFileDialog.getSaveFileName(self, "Export as 20-sim Model", base + ".emx",
+                                                  "20-sim models (*.emx)")
+            if not path:
+                return False
+        if not path.lower().endswith(".emx"):
+            path += ".emx"
+        try:
+            from ..core.emx_export import export_emx
+            _, rep = export_emx(self.session.project, path)
+        except Exception as err:
+            QMessageBox.warning(self, "Export as 20-sim Model", f"Could not export:\n{err}")
+            return False
+        self.session.message.emit("info", f"Exported 20-sim model {path}")
+        for w in rep.warnings:
+            self.session.message.emit("warning", str(w))
+        if rep.warnings:
+            QMessageBox.information(
+                self, "Export as 20-sim Model",
+                f"Saved {os.path.basename(path)}.\n\nSome parts could not be exported exactly:\n\n• "
+                + "\n• ".join(rep.warnings[:12]) + ("\n…" if len(rep.warnings) > 12 else ""))
+        else:
+            self.statusBar().showMessage(f"Exported {path}", 5000)
         return True
 
     def save(self) -> bool:

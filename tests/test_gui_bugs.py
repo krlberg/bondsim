@@ -364,3 +364,19 @@ def test_insert_from_linearization_is_one_undo_step(mainwin):
     assert len(s.project.main.components) == n
     assert s.project.main.by_name("J").pos == (440, 0)       # the earlier move is still there
     d.close()
+
+
+# ----------------------------------------------------------------------------- 20-sim export
+
+def test_export_20sim_menu_action(tmp_path, no_boxes):
+    from bondsim.core.emx import import_emx
+    from bondsim.gui.mainwindow import MainWindow
+    w = MainWindow(Session(bg_motor()))
+    assert w.a_export_emx.text() == "Export as 20-sim Model…"
+    path = str(tmp_path / "motor")
+    assert w.export_20sim(path)
+    assert os.path.exists(path + ".emx") and not no_boxes     # no warnings for a plain bond graph
+    p, _ = import_emx(path + ".emx")
+    assert len(p.main.components) == len(w.session.project.main.components)
+    w.session.dirty = False
+    w.close()

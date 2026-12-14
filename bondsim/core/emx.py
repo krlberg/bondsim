@@ -8,13 +8,11 @@ native Bondsim parts.  Submodels keep their implementations (20-sim
 """
 from __future__ import annotations
 
-import io
 import os
 import re
 import zipfile
 from dataclasses import dataclass, field
 
-from . import library as lib
 from . import model as mdl
 from . import sidops
 
@@ -301,7 +299,7 @@ def _build_diagram(dg: Diag, iface_decls: list[dict], rep: ImportReport) -> mdl.
             ids[el.name] = c.id
             plusminus[el.name] = []
             continue
-        if comp == "splitter" or comp == "monitor":
+        if comp in ("splitter", "monitor", "node"):
             special[el.name] = comp
             continue
         if comp is None:
@@ -336,6 +334,7 @@ def _build_diagram(dg: Diag, iface_decls: list[dict], rep: ImportReport) -> mdl.
     # splitters: one input, many outputs -> fan out
     split_in: dict[str, tuple] = {}
     split_out: dict[str, list] = {}
+    node_ends: dict[str, list] = {}
     pending = []
     for a, op, b in dg.connections:
         if op in ("<=", "<-"):
@@ -349,6 +348,9 @@ def _build_diagram(dg: Diag, iface_decls: list[dict], rep: ImportReport) -> mdl.
                 split_out.setdefault(ea[1], []).append(eb)
             if eb[0] == "special" and special[eb[1]] == "splitter":
                 split_in[eb[1]] = ea
+            for x, y in ((ea, eb), (eb, ea)):
+                if x[0] == "special" and special[x[1]] == "node" and y[0] != "special":
+                    node_ends.setdefault(x[1], []).append(y)
             continue   # signal monitors are dropped (every variable can be plotted)
         pending.append((ea, eb))
     def root(name, seen=()):
@@ -364,6 +366,8 @@ def _build_diagram(dg: Diag, iface_decls: list[dict], rep: ImportReport) -> mdl.
         for dst in split_out[name]:
             if dst[0] != "special":
                 pending.append((src, dst))
+    for ends in node_ends.values():
+        pending += [(ends[0], e) for e in ends[1:]]
     for ea, eb in pending:
         try:
             mdl.connect(out, ea, eb)
@@ -398,6 +402,8 @@ def _convert_elem(el: Elem, rep: ImportReport):
             return "splitter"
         if t == "PlusMinus":
             return "plusminus"
+        if re.search(r"\b(electric|rotation|translation)\s+knot\b", el.ports or ""):
+            return "node"          # an iconic node: every terminal on it is joined
         rep.warnings.append(f"{el.name}: unsupported knot '{t}'")
         return None
     if t == "SignalMonitor":

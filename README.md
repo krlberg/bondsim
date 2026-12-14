@@ -2,7 +2,7 @@
 
 Modelling and simulation of dynamic systems on macOS, Windows and Linux, with bond graphs, iconic
 diagrams and block diagrams. Bondsim is written in Python (PySide6, SymPy, SciPy,
-python-control) and can open 20-sim models.
+python-control) and can open and save 20-sim models.
 
 ## Download
 
@@ -100,9 +100,14 @@ To check an installation, start the program with `--selftest` (on macOS:
 - **20-sim import:**
   - Opens `.emx` and `.emz` models: submodels, implementations, interface ports, splitters, and SIDOPS equations (translated to Bondsim equations).
   - Anything that cannot be imported is listed in an import report.
+- **20-sim export** (File › Export as 20-sim Model):
+  - Saves the model as a 20-sim `.emx` file. Every part is written with its own SIDOPS equations, so the file does not need Bondsim's library.
+  - Keeps submodels and their implementations, global parameters, and the run settings (start and finish time).
+  - Adds splitters where one signal goes to several inputs, and nodes where three or more wires meet.
+  - Discrete blocks, noise and data-from-file blocks have no exact equivalent yet: they are written as an approximation and listed in a warning, so you can swap in the 20-sim library block.
 
 ### Limitations
-- Saving in 20-sim format (`.emx`/`.emz`) is not supported. Bondsim's own format is `.bsim` (JSON).
+- Bondsim's own format is `.bsim` (JSON). 20-sim export writes `.emx` only (not `.emz`).
 - No multibonds (vector bonds).
 - Some SIDOPS features in imported models are not supported and stop with a clear error:
   - `code` sections and vectors;
@@ -127,7 +132,7 @@ attaches them to the release when a `v*` tag is pushed.
 ## Project layout
 
 * `bondsim/core`: the engine (no GUI). It holds the model data, component library, equation
-  compiler, simulator, linear analysis, fitting, C export and 20-sim import.
+  compiler, simulator, linear analysis, fitting, C export and 20-sim import/export.
 * `bondsim/gui`: the PySide6 application.
 * `examples/`: small demo models. `make_examples.py` regenerates them.
 * `tests/`: the test suite. Set `BONDSIM_EMX_DIR` to a folder of 20-sim models to also

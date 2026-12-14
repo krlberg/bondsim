@@ -1224,8 +1224,12 @@ class CompiledModel:
         psyms = {self.param_table.symbol(k) for k in self.param_keys} | {ex.T}
         brk = []
         for e in src_exprs + [a for _s, a in self.assignments] + self.state_ders:
-            for h in sp.sympify(e).atoms(sp.Heaviside):
-                arg = h.args[0]
+            e = sp.sympify(e)
+            # Heaviside(t - t0) and comparisons such as 'if time >= t0 then ... else ... end'
+            args = [h.args[0] for h in e.atoms(sp.Heaviside)]
+            args += [r.lhs - r.rhs for r in e.atoms(sp.core.relational.Relational)
+                     if not isinstance(r, (sp.Eq, sp.Ne))]
+            for arg in args:
                 if arg.has(ex.T) and arg.free_symbols <= psyms:
                     a = sp.diff(arg, ex.T)
                     if a.free_symbols <= psyms - {ex.T} and a != 0:
