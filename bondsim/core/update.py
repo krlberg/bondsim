@@ -17,6 +17,7 @@ import os
 import platform
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import tarfile
@@ -97,6 +98,40 @@ def parse_release(data: dict, tag: str | None = None) -> Release:
     return rel
 
 
+def ssl_context() -> ssl.SSLContext:
+    """Certificates to check GitHub with.
+
+    A standalone build carries its own OpenSSL, which looks for certificates in a folder of
+    the computer it was built on; elsewhere that folder is missing and every HTTPS request
+    fails ("certificate verify failed").  So use the system's own certificate store on
+    macOS and Windows (also right behind networks that inspect HTTPS), and the certificate
+    list that ships with Bondsim (certifi) besides the system folders everywhere else."""
+    if sys.platform in ("darwin", "win32"):
+        try:
+            import truststore
+            return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        except Exception:  # noqa: BLE001 - fall back to the certificate list below
+            pass
+    ctx = ssl.create_default_context()
+    try:
+        import certifi
+        ctx.load_verify_locations(certifi.where())
+    except Exception:  # noqa: BLE001
+        pass
+    return ctx
+
+
+def _open(req, timeout):
+    return urllib.request.urlopen(req, timeout=timeout, context=ssl_context())
+
+
+def _reason(err) -> str:
+    text = str(getattr(err, "reason", None) or err)
+    if "CERTIFICATE_VERIFY_FAILED" in text:
+        return f"the secure connection could not be checked ({text})"
+    return text
+
+
 def _request(url: str, accept: str = "application/vnd.github+json"):
     # no personal data: only the program name and version
     return urllib.request.Request(url, headers={"Accept": accept, "User-Agent": f"Bondsim/{__version__}"})
@@ -105,10 +140,10 @@ def _request(url: str, accept: str = "application/vnd.github+json"):
 def check(timeout: float = 10.0) -> Release:
     """Latest release on GitHub (raises UpdateError when offline or GitHub refuses)."""
     try:
-        with urllib.request.urlopen(_request(API), timeout=timeout) as r:
+        with _open(_request(API), timeout) as r:
             data = json.load(r)
     except Exception as err:  # noqa: BLE001
-        raise UpdateError(f"could not reach GitHub: {err}") from None
+        raise UpdateError(f"could not reach GitHub: {_reason(err)}") from None
     return parse_release(data)
 
 
@@ -119,7 +154,7 @@ def download(rel: Release, dest_dir: str, progress=None, cancelled=None) -> str:
     path = os.path.join(dest_dir, rel.asset_name)
     h = hashlib.sha256()
     try:
-        with urllib.request.urlopen(_request(rel.asset_url, "application/octet-stream"), timeout=30) as r, \
+        with _open(_request(rel.asset_url, "application/octet-stream"), 30) as r, \
                 open(path, "wb") as fh:
             total = int(r.headers.get("Content-Length") or rel.asset_size or 0)
             got = 0
@@ -137,7 +172,7 @@ def download(rel: Release, dest_dir: str, progress=None, cancelled=None) -> str:
     except UpdateError:
         raise
     except Exception as err:  # noqa: BLE001
-        raise UpdateError(f"download failed: {err}") from None
+        raise UpdateError(f"download failed: {_reason(err)}") from None
     if rel.sha256 and h.hexdigest() != rel.sha256:
         os.remove(path)
         raise UpdateError("the download is damaged (checksum does not match); nothing was changed")

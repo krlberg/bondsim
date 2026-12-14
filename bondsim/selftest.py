@@ -88,5 +88,20 @@ def run(out=print) -> int:
         return f"{n} files"
     check("C code export", cexport)
 
+    def certificates():
+        # the update check needs certificates that do not depend on the build machine
+        import ssl
+
+        import certifi
+
+        from .core.update import ssl_context
+        if not os.path.isfile(certifi.where()):
+            raise RuntimeError(f"certificate list missing: {certifi.where()}")
+        ctx = ssl_context()
+        if ctx.verify_mode != ssl.CERT_REQUIRED:
+            raise RuntimeError("certificates are not checked")
+        return type(ctx).__module__.split(".")[0]
+    check("certificates for the update check", certificates)
+
     out("all checks passed" if not failures else f"{failures} check(s) failed")
     return 1 if failures else 0

@@ -131,3 +131,16 @@ def test_update_dialog(tmp_path, monkeypatch):
 def test_install_explains_app_translocation():
     with pytest.raises(up.UpdateError, match="Applications folder"):
         up.install("x.zip", "/private/var/folders/x/T/AppTranslocation/ABC/d/Bondsim.app")
+
+
+def test_ssl_context_does_not_need_the_build_machines_certificates(monkeypatch):
+    """A standalone build must not depend on the certificate folder of the computer it was
+    built on (that made the update check fail on every other computer)."""
+    import ssl
+    monkeypatch.setenv("SSL_CERT_FILE", "/nonexistent")
+    monkeypatch.setenv("SSL_CERT_DIR", "/nonexistent")
+    ctx = up.ssl_context()
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
+    monkeypatch.setattr(up.sys, "platform", "linux")
+    ctx = up.ssl_context()                       # the certifi fallback
+    assert ctx.cert_store_stats()["x509_ca"] > 100

@@ -14,6 +14,17 @@ def main(argv=None) -> int:
         from .. import __version__
         print(f"Bondsim {__version__}")
         return 0
+    if "--check-update" in args[1:]:
+        from .. import __version__
+        from ..core import update
+        try:
+            rel = update.check()
+        except update.UpdateError as err:
+            print(f"Bondsim {__version__}: {err}")
+            return 1
+        print(f"Bondsim {__version__}; latest release {rel.version}"
+              + (f" ({rel.asset_name})" if rel.asset_name else ""))
+        return 0
     from PySide6.QtCore import QEvent, QObject, Qt, QTimer
     from PySide6.QtGui import QIcon
     from PySide6.QtWidgets import QApplication
